@@ -29,6 +29,8 @@ public class MainLobbyManager : MonoBehaviour
         if (userInfoRoot != null) userInfoRoot.SetActive(AuthManager.IsLoggedIn);
         if (userNameText != null) userNameText.text = AuthManager.Name;
 
+
+
         // [변경] NetworkManager(Render 서버) → ScoreSaver(Firebase)
         ScoreSaver saver = ScoreSaver.Instance;
         if (saver == null)
@@ -64,7 +66,11 @@ public class MainLobbyManager : MonoBehaviour
         });
 
         // 3. 로그인했다면 내 서버 기록도 받아 둠 (다른 기기 기록 동기화 + 명예의 전당 판정용)
-        if (AuthManager.IsLoggedIn) saver.FetchMyBests();
+        if (AuthManager.IsLoggedIn)
+        {
+            saver.FetchMyBests();
+            if (AdManager.Instance != null) AdManager.Instance.RestorePurchases(); // 광고 제거 구매 복원
+        }
     }
 
     /// <summary>

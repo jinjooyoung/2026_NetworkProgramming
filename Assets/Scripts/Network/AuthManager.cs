@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;   // [신규] Toggle, Button
 
 /// <summary>
 /// Firebase 익명(게스트) 로그인 - 10강 실습 5의 AuthManager 로직 기반
@@ -14,10 +15,12 @@ using UnityEngine.SceneManagement;
 /// - Login 씬 대신 MainLobby 씬 위의 로그인 캔버스(loginCanvas)를 켜고 끔
 /// - 로그인 / 로그아웃 후 이동하는 씬이 Menu·Login → MainLobby
 /// - RefreshIdToken() : idToken 이 1시간 뒤 만료되면 ScoreSaver 가 자동으로 재발급 (2.14)
+/// - [신규] 개인정보 동의 토글을 체크해야 [게스트 로그인] 버튼이 활성화됨 (11강 2.13 개인정보 동의)
 /// </summary>
 public class AuthManager : MonoBehaviour
 {
     private const string REFRESH_TOKEN_KEY = "refreshToken";
+    private const string CONSENT_KEY = "PrivacyConsent";   // [신규]
 
     [Header("Firebase 웹 API 키 (AIza로 시작하는 39자)")]
     public string apiKey;
@@ -25,6 +28,12 @@ public class AuthManager : MonoBehaviour
     [Header("UI")]
     public GameObject loginCanvas;  // 로그인 전에만 켜지는 캔버스
     public TMP_Text statusText;     // 로그인 상태 글자
+
+    [Header("[신규] 개인정보 동의")]
+    public Toggle privacyToggle;        // 동의 체크박스
+    public Button guestLoginButton;     // 동의해야 눌리는 [게스트 로그인] 버튼
+    [Tooltip("켜면 한 번 동의한 기기에서는 토글이 미리 체크되어 있음. 끄면 매번 직접 체크")]
+    public bool rememberConsent = false;
 
     public static string Uid = "", IdToken = "", Name = ""; // static: 씬이 바뀌어도 남음
     public static bool IsLoggedIn => !string.IsNullOrEmpty(Uid);
@@ -42,6 +51,29 @@ public class AuthManager : MonoBehaviour
         // 이미 로그인한 상태로 로비에 돌아왔으면 로그인 캔버스를 띄우지 않음
         if (loginCanvas != null) loginCanvas.SetActive(!IsLoggedIn);
         if (statusText != null) statusText.text = "";
+
+        // [신규] 동의 토글 초기화 : 기본은 꺼짐 → 로그인 버튼 비활성
+        if (privacyToggle != null)
+        {
+            privacyToggle.onValueChanged.RemoveListener(OnPrivacyChanged);
+            privacyToggle.isOn = rememberConsent && PlayerPrefs.GetInt(CONSENT_KEY, 0) == 1;
+            privacyToggle.onValueChanged.AddListener(OnPrivacyChanged);
+        }
+        else Debug.LogWarning("[AuthManager] privacyToggle 이 연결되지 않았습니다. 동의 없이 로그인됩니다.");
+        RefreshLoginButton();
+    }
+
+    // [신규] 토글이 바뀔 때마다 로그인 버튼 상태 갱신
+    private void OnPrivacyChanged(bool isOn)
+    {
+        RefreshLoginButton();
+        if (isOn && statusText != null) statusText.text = "";
+    }
+
+    private void RefreshLoginButton()
+    {
+        if (guestLoginButton == null) return;
+        guestLoginButton.interactable = privacyToggle == null || privacyToggle.isOn;
     }
 
     /// <summary>
@@ -50,6 +82,14 @@ public class AuthManager : MonoBehaviour
     public void GuestLogin()
     {
         if (isRequesting) return; // 버튼 연타 방지
+
+        // [신규] 버튼이 꺼져 있어도 혹시 호출되면 한 번 더 막음
+        if (privacyToggle != null && !privacyToggle.isOn)
+        {
+            if (statusText != null) statusText.text = "개인정보 수집·이용에 동의해 주세요.";
+            return;
+        }
+
         if (statusText != null) statusText.text = "로그인 중...";
         StartCoroutine(SignIn());
     }
@@ -93,6 +133,7 @@ public class AuthManager : MonoBehaviour
             Uid = saved == "" ? r.localId : r.user_id;
             IdToken = saved == "" ? r.idToken : r.id_token;
             PlayerPrefs.SetString(REFRESH_TOKEN_KEY, saved == "" ? r.refreshToken : r.refresh_token);
+            PlayerPrefs.SetInt(CONSENT_KEY, 1); // [신규] 동의한 기록
             PlayerPrefs.Save();
             Name = "손님 " + Uid.Substring(0, 6);
         }
@@ -102,7 +143,7 @@ public class AuthManager : MonoBehaviour
     }
 
     /// <summary>
-    /// idToken 재발급 (발급 1시간 뒤 만료되면 저장 요청이 401). ScoreSaver 가 StartCoroutine 으로 호출.
+    /// idToken 재발급 (발급 1시간 뒤 만료되면 저장 요청이 401). ScoreSaver / AdManager 가 StartCoroutine 으로 호출.
     /// </summary>
     public static IEnumerator RefreshIdToken()
     {

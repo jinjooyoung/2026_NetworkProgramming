@@ -175,7 +175,9 @@ public class GameStateManager : MonoBehaviour
         yield return new WaitForSeconds(1f);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
 
-        ShowScorePanel();
+        // ShowScorePanel() 직접 호출 -> 3판마다 전면 광고, 닫히면 결과 패널
+        if (AdManager.Instance != null) AdManager.Instance.ShowGameOverAd(ShowScorePanel);
+        else ShowScorePanel();   // 게임 씬을 직접 실행했을 때(AdManager 없음)는 광고 없이 진행
     }
 
     private void ShowScorePanel()

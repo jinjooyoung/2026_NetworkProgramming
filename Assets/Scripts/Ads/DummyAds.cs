@@ -3,12 +3,16 @@ using UnityEngine.EventSystems;
 using System;
 using System.Collections;
 
-// 11강 더미 광고 SDK. 게임 씬의 빈 오브젝트에 붙이면 끝 (UI 를 따로 만들 필요 없음)
-// 실제 광고 SDK 와 같은 순서로 동작: 미리 로드 → 준비 확인 → 표시 → 닫힘 (보상 여부) → 다시 로드
-// 메디에이션도 흉내 냄: 가짜 네트워크 여러 개에 물어보고 하나를 고름 (워터폴 또는 비딩)
-// 사용법
-//   전면 광고:  DummyAds.Instance.ShowInterstitial(닫힌 뒤 부를 함수);
-//   보상형 광고: DummyAds.Instance.ShowRewarded(닫힌 뒤 부를 함수);   ← 그 함수는 bool earned 를 받음
+// 11강 더미 광고 SDK (내 게임용 수정본)
+// 실제 광고 SDK 와 같은 순서로 동작: 미리 로드 → 준비 확인 → 표시 → 닫힘 → 다시 로드
+//
+// [수업 코드와 다른 점]
+// - MainLobby 씬에 한 번만 배치하고 DontDestroyOnLoad (모든 게임 씬에서 공유, 광고 미리 받아 둔 것도 유지)
+// - 메디에이션 기본값이 비딩 (useBidding = true)
+// - 보상형 광고는 이 게임에서 쓰지 않음 (코드는 남겨 둠. 호출만 안 하면 됨)
+//
+// 사용법 (직접 부르지 말고 AdManager 를 통해 부르세요)
+//   DummyAds.Instance.ShowInterstitial(닫힌 뒤 부를 함수);
 [Serializable]
 public class DummyNetwork
 {
@@ -20,16 +24,16 @@ public class DummyNetwork
 public class DummyAds : MonoBehaviour
 {
     public static DummyAds Instance;
-    public DummyNetwork[] networks = {             // 위에서부터 워터폴 순서
+    public DummyNetwork[] networks = {             // 위에서부터 워터폴 순서 (비딩에서는 순서 무관)
         new DummyNetwork { name = "Network A", eCPM = 10f, fillRate = 0.5f },
         new DummyNetwork { name = "Network B", eCPM = 9f, fillRate = 0.6f },
         new DummyNetwork { name = "Network C", eCPM = 7f, fillRate = 0.8f },
     };
-    public bool useBidding;                        // 꺼짐: 워터폴 / 켜짐: 비딩
+    public bool useBidding = true;                 // [변경] 기본값 비딩. 꺼짐: 워터폴 / 켜짐: 비딩
     public bool noFill;                            // 켜면 모든 네트워크가 광고 없음 (테스트용)
     public float askSeconds = 0.5f;                // 네트워크 한 곳에 물어보는 데 걸리는 시간
     public float interstitialSeconds = 3f;         // 전면 광고 길이
-    public float rewardedSeconds = 5f;             // 보상형 광고 길이
+    public float rewardedSeconds = 5f;             // 보상형 광고 길이 (이 게임에서는 미사용)
 
     public static int Impressions;                 // 누적 노출 수
     public static float Revenue;                   // 누적 예상 수익 ($)
@@ -42,8 +46,20 @@ public class DummyAds : MonoBehaviour
     float prevScale = 1f;
     EventSystem eventSystem;
 
-    void Awake() { Instance = this; }
-    void Start() { LoadInterstitial(); LoadRewarded(); }      // 시작하자마자 미리 받아 둠
+    void Awake()
+    {
+        // [변경] 로비에 다시 돌아왔을 때 생기는 중복 제거 (ScoreSaver 와 같은 방식)
+        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    void Start()
+    {
+        if (Instance != this) return;              // [변경] 중복으로 지워질 오브젝트는 로드하지 않음
+        LoadInterstitial();                        // 시작하자마자 미리 받아 둠
+        // LoadRewarded();                         // [변경] 보상형은 쓰지 않으므로 받지 않음
+    }
 
     // ---------- 로드
     public void LoadInterstitial() { StartCoroutine(Load(false)); }
@@ -99,7 +115,7 @@ public class DummyAds : MonoBehaviour
     {
         Impressions++; Revenue += price / 1000f; Debug.Log("노출 " + Impressions + "회, 누적 예상 수익 $" + Revenue.ToString("F4"));
         Pause(true);                                           // 광고 중: 게임 정지, 소리 끔
-        showing = true; closed = false; canClose = rewarded;   // 보상형은 중간에 닫을 수 있음 (보상 없음)
+        showing = true; closed = false; canClose = rewarded;   // 전면은 끝나기 전에는 닫을 수 없음
         while (seconds > 0f && !closed)
         {
             label = (rewarded ? "보상형 광고 " : "전면 광고 ") + Mathf.CeilToInt(seconds) + "\n" + ad.name;
