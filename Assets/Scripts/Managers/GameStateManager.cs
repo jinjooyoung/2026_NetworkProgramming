@@ -102,6 +102,10 @@ public class GameStateManager : MonoBehaviour
         if (countdownPanel != null) countdownPanel.SetActive(false);
         isGameStarted = true;
         PlaySFX(SFXType.Whistle); // 시작 호루라기
+
+        // [신규] 에너지 소모 (게임 시작 시점 옵션)
+        if (EnergyManager.Instance != null && EnergyManager.Instance.consumeAtGameStart)
+            EnergyManager.Instance.Consume();
     }
 
     private void Update()
@@ -182,6 +186,10 @@ public class GameStateManager : MonoBehaviour
 
     private void ShowScorePanel()
     {
+        // [신규] 에너지 소모 (기본 : 결과 화면이 뜨는 시점)
+        if (EnergyManager.Instance != null && !EnergyManager.Instance.consumeAtGameStart)
+            EnergyManager.Instance.Consume();
+
         if (scorePanel != null) scorePanel.SetActive(true);
         SetPanelState(scorePanelCanvasGroup, true);
 
@@ -351,6 +359,16 @@ public class GameStateManager : MonoBehaviour
         if (hallOfFameHomeButton != null) hallOfFameHomeButton.interactable = !isEnteringInitial;
     }
 
-    public void OnClickRestart() { SceneManager.LoadScene(SceneNames.Game(gameIndex)); }  // [변경] 씬 이름 → SceneNames
+    public void OnClickRestart()
+    {
+        // [신규] 에너지가 없으면 게임 선택 화면으로 돌아가 충전 팝업을 띄움
+        if (EnergyManager.Instance != null && !EnergyManager.Instance.CanPlay)
+        {
+            EnergyPopupUI.showOnNextScene = true;
+            SceneManager.LoadScene(SceneNames.GameSelect);
+            return;
+        }
+        SceneManager.LoadScene(SceneNames.Game(gameIndex)); // [변경] 씬 이름 → SceneNames
+    }
     public void OnClickHome() { SceneManager.LoadScene(SceneNames.GameSelect); }          // [변경] 씬 이름 → SceneNames
 }

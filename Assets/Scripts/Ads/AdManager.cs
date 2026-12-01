@@ -89,6 +89,44 @@ public class AdManager : MonoBehaviour
         DummyAds.Instance.ShowInterstitial(() => onFinished?.Invoke());   // 닫히면 결과 패널
     }
 
+    // ===================== [신규] 2-1. 보상형 광고 → 에너지 충전 =====================
+
+    /// <summary>
+    /// 보상형 광고가 준비됐는가 (에너지 팝업의 [광고 보기] 버튼 활성화용)
+    /// </summary>
+    public bool IsRewardedReady => DummyAds.Instance != null && DummyAds.Instance.IsRewardedReady();
+
+    /// <summary>
+    /// 보상형 광고를 보여 주고, 끝까지 보면 에너지 충전 (서버 저장). onDone(충전 성공 여부)
+    /// 광고 제거 구매자도 보상형은 볼 수 있음 (11강 : 결제자에게는 전면만 끄는 것이 보통)
+    /// </summary>
+    public void ShowRewardedForEnergy(Action<bool> onDone)
+    {
+        EnergyManager energy = EnergyManager.Instance;
+        if (!IsRewardedReady || energy == null || !energy.CanWatchAdForEnergy)
+        {
+            onDone?.Invoke(false);
+            return;
+        }
+
+        bool handled = false;                       // 보상 콜백이 두 번 와도 한 번만 지급 (11강 2.9)
+        DummyAds.Instance.ShowRewarded(earned =>
+        {
+            if (handled) return;
+            handled = true;
+
+            if (!earned)                            // 중간에 닫음 → 보상 없음
+            {
+                Debug.Log("[AdManager] 보상형 광고를 중간에 닫아 보상 없음");
+                onDone?.Invoke(false);
+                return;
+            }
+
+            CountAd("rewarded");                    // adstats/{uid}/rewarded 기록
+            energy.AddReward(ok => onDone?.Invoke(ok));
+        });
+    }
+
     // ===================== 3. 광고 제거 구매 (더미 결제) =====================
 
     /// <summary>

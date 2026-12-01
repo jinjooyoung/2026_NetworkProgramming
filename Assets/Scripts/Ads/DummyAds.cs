@@ -9,7 +9,7 @@ using System.Collections;
 // [수업 코드와 다른 점]
 // - MainLobby 씬에 한 번만 배치하고 DontDestroyOnLoad (모든 게임 씬에서 공유, 광고 미리 받아 둔 것도 유지)
 // - 메디에이션 기본값이 비딩 (useBidding = true)
-// - 보상형 광고는 이 게임에서 쓰지 않음 (코드는 남겨 둠. 호출만 안 하면 됨)
+// - [변경] 보상형 광고 : 에너지 충전용으로 사용 (AdManager.ShowRewardedForEnergy)
 //
 // 사용법 (직접 부르지 말고 AdManager 를 통해 부르세요)
 //   DummyAds.Instance.ShowInterstitial(닫힌 뒤 부를 함수);
@@ -33,7 +33,7 @@ public class DummyAds : MonoBehaviour
     public bool noFill;                            // 켜면 모든 네트워크가 광고 없음 (테스트용)
     public float askSeconds = 0.5f;                // 네트워크 한 곳에 물어보는 데 걸리는 시간
     public float interstitialSeconds = 3f;         // 전면 광고 길이
-    public float rewardedSeconds = 5f;             // 보상형 광고 길이 (이 게임에서는 미사용)
+    public float rewardedSeconds = 5f;             // 보상형 광고 길이 (에너지 충전)
 
     public static int Impressions;                 // 누적 노출 수
     public static float Revenue;                   // 누적 예상 수익 ($)
@@ -58,7 +58,7 @@ public class DummyAds : MonoBehaviour
     {
         if (Instance != this) return;              // [변경] 중복으로 지워질 오브젝트는 로드하지 않음
         LoadInterstitial();                        // 시작하자마자 미리 받아 둠
-        // LoadRewarded();                         // [변경] 보상형은 쓰지 않으므로 받지 않음
+        LoadRewarded();                            // [변경] 에너지 충전용 보상형 광고도 미리 받아 둠
     }
 
     // ---------- 로드

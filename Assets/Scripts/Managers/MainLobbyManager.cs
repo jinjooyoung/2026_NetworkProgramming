@@ -70,6 +70,7 @@ public class MainLobbyManager : MonoBehaviour
         {
             saver.FetchMyBests();
             if (AdManager.Instance != null) AdManager.Instance.RestorePurchases(); // 광고 제거 구매 복원
+            if (EnergyManager.Instance != null) EnergyManager.Instance.Load();     // [신규] 오늘 에너지 불러오기 (자정이 지났으면 초기화)
         }
     }
 

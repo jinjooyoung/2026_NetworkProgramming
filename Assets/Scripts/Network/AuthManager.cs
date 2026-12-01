@@ -102,6 +102,7 @@ public class AuthManager : MonoBehaviour
     {
         Uid = ""; IdToken = ""; Name = "";
         if (ScoreSaver.Instance != null) ScoreSaver.Instance.ClearMyBests();
+        if (EnergyManager.Instance != null) EnergyManager.Instance.Clear(); // [신규] 이전 사용자의 에너지 비움
         SceneManager.LoadScene(SceneNames.MainLobby);
     }
 
