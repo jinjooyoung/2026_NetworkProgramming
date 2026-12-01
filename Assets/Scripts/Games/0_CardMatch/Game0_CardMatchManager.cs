@@ -216,7 +216,7 @@ public class Game0_CardMatchManager : MonoBehaviour
     {
         // 입력 블록 (두 번째 카드가 완전히 뒤집힌 후 비교 시작)
         isChecking = true;
-        yield return new WaitForSeconds(0.15f);
+        //yield return new WaitForSeconds(0.15f);
 
         if (firstSelected.cardData.cardIndex == secondSelected.cardData.cardIndex)
         {
