@@ -72,7 +72,19 @@ public class GameStateManager : MonoBehaviour
         Instance == null || !Instance.isGameStarted || Instance.isGameOver || Time.timeScale <= 0f;
     // ==============================================================
 
-    private void Awake() { Instance = this; }
+    [Header("[신규] 코인 보상 (선택) : 결과 화면에 '+획득량' 표시")]
+    public TextMeshProUGUI coinRewardText;
+
+    private void Awake()
+    {
+        Instance = this;
+
+        // [변경] 목숨/시간 초기화를 Start → Awake 로 앞당김
+        // UIManager.Start 가 이 값으로 하트 색을 칠하는데, 두 Start 의 실행 순서는 정해져 있지 않아
+        // 씬에 따라 하트가 전부 회색으로 시작하던 문제 수정
+        currentTime = timeLimit;
+        currentLife = maxLife;
+    }
 
     private void Start()
     {
@@ -188,9 +200,19 @@ public class GameStateManager : MonoBehaviour
 
     private void ShowScorePanel()
     {
-        // [신규] 에너지 소모 (기본 : 결과 화면이 뜨는 시점)
-        if (EnergyManager.Instance != null && !EnergyManager.Instance.consumeAtGameStart)
-            EnergyManager.Instance.Consume();
+        // [변경] 에너지 소모 → 코인 획득 (점수 / 10)
+        // 서버 규칙이 "마지막 코인 획득 이후에 에너지가 쓰였을 때만" 코인을 허락하므로 반드시 에너지 저장 뒤에 획득
+        CurrencyManager coin = CurrencyManager.Instance;
+        int reward = coin != null ? coin.CalcReward(currentScore) : 0;
+        EnergyManager energy = EnergyManager.Instance;
+
+        if (energy != null && !energy.consumeAtGameStart)
+            energy.Consume(_ => { if (coin != null) coin.Earn(reward); });
+        else if (coin != null)
+            coin.Earn(reward);   // 에너지를 게임 시작 때 이미 썼거나 EnergyManager 가 없는 경우
+
+        if (coinRewardText != null)
+            coinRewardText.text = (coin != null && AuthManager.IsLoggedIn) ? $"+{reward:#,##0}" : "";
 
         if (scorePanel != null) scorePanel.SetActive(true);
         SetPanelState(scorePanelCanvasGroup, true);

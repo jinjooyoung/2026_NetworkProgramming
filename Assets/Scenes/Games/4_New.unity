@@ -6830,7 +6830,7 @@ MonoBehaviour:
   isGameStarted: 0
   isGameOver: 0
   currentTime: 0
-  currentLife: 0
+  currentLife: 3
   currentScore: 0
   countdownPanel: {fileID: 905359731}
   countdownText: {fileID: 1333278160}
@@ -6863,6 +6863,7 @@ MonoBehaviour:
   hitFlashAlpha: 0.35
   cameraShakeDuration: 0.25
   cameraShakeStrength: 0.15
+  coinRewardText: {fileID: 0}
 --- !u!4 &1982706201
 Transform:
   m_ObjectHideFlags: 0
