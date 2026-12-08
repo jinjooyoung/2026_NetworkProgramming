@@ -27,7 +27,7 @@ public class ScoreSaver : MonoBehaviour
 
     [Header("설정")]
     [Tooltip("미니게임 개수 (게임을 추가하면 이 값만 늘리면 됨)")]
-    public int gameCount = 3;
+    public int gameCount = 5;
     public int timeoutSeconds = 15;
 
     [NonSerialized] public LeaderboardData cachedLeaderboard; // 게임별 TOP3 (내림차순). 인스펙터에 저장하지 않음

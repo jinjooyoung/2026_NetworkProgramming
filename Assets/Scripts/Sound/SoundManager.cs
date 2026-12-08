@@ -27,6 +27,9 @@ public enum SFXType
     FruitWhoosh = 6,    // [2] 과일 날아오기 (휙)
     FruitSlice = 7,     // [2] 과일 썰기 (촥)
     Whistle = 8,        // 게임 시작 및 종료 시 호루라기
+    Jump = 9,           // [3] 점프
+    BrickBreak = 10,    // [4] 벽돌 깨짐
+    BallBounce = 11,    // [4] 공이 패들/벽에 튕김
 }
 
 /// <summary>
@@ -42,7 +45,7 @@ public class SoundManager : MonoBehaviour
     [Header("BGM 클립 (0 메인 / 1 게임선택 / 2 게임중 / 3 결과)")]
     [SerializeField] private List<AudioClip> bgmClips = new List<AudioClip>();
 
-    [Header("SFX 클립 (0 버튼 / 1 점수+ / 2 점수- / 3 카드 / 4 쓰레기집기 / 5 쓰레기넣기 / 6 과일휙 / 7 과일촥 / 8 호루라기)")]
+    [Header("SFX 클립 (0 버튼 / 1 점수+ / 2 점수- / 3 카드 / 4 쓰레기집기 / 5 쓰레기넣기 / 6 과일휙 / 7 과일촥 / 8 호루라기 / 9 점프 / 10 벽돌 / 11 튕김)")]
     [SerializeField] private List<AudioClip> sfxClips = new List<AudioClip>();
 
     [Header("볼륨")]

@@ -59,5 +59,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: e614d6a49f122a043837946f5890f981, type: 3}
   - {fileID: 8300000, guid: 1e4416a14bcdaac4a810372d07fc8fb6, type: 3}
   - {fileID: 8300000, guid: 5a12346ccd1d92145a0b94433a181c73, type: 3}
+  - {fileID: 8300000, guid: e614d6a49f122a043837946f5890f981, type: 3}
+  - {fileID: 8300000, guid: dfc3c860533adf64eb2ca45f4897dc57, type: 3}
+  - {fileID: 8300000, guid: dfc3c860533adf64eb2ca45f4897dc57, type: 3}
   bgmVolume: 0.6
   sfxVolume: 1

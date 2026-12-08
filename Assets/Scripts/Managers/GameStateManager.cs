@@ -123,11 +123,13 @@ public class GameStateManager : MonoBehaviour
         }
     }
 
-    public void AddScore(int amount)
+    // [변경] feedback = false 면 소리/흔들림 없이 점수만 (3번 게임의 1초마다 +20 처럼 자동으로 오르는 점수용)
+    public void AddScore(int amount, bool feedback = true)
     {
         if (isGameOver) return;
         currentScore = Mathf.Max(0, currentScore + amount);
         UIManager.Instance.UpdateScoreUI();
+        if (!feedback) return;
 
         // [신규] 점수 증감 피드백
         if (amount > 0) PlaySFX(SFXType.ScoreUp);

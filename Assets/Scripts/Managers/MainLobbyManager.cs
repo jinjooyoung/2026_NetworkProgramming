@@ -19,8 +19,8 @@ public class MainLobbyManager : MonoBehaviour
     public GameObject userInfoRoot;          // 이름 + 로그아웃 버튼 묶음
     public TextMeshProUGUI userNameText;     // "손님 Kq8wZ2"
 
-    private string[] gameIds = { "0", "1", "2" };
-    private string[] gameTitles = { "카드 짝맞추기", "스피드 분리수거", "후르츠 슬라이스" };
+    private string[] gameIds = { "0", "1", "2", "3", "4" };
+    private string[] gameTitles = { "카드 짝맞추기", "스피드 분리수거", "후르츠 슬라이스", "점프 러너", "벽돌 깨기" };
     private int currentIndex = 0;
 
     private void Start()

@@ -762,7 +762,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScoreSaver
   dbUrl: https://networkprog26jjy-default-rtdb.asia-southeast1.firebasedatabase.app
-  gameCount: 3
+  gameCount: 5
   timeoutSeconds: 15
 --- !u!4 &542872430
 Transform:
@@ -2956,7 +2956,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: v0.5.0
+  m_text: v0.6.0
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9306944abfa09174aa17a522b113e978, type: 2}
   m_sharedMaterial: {fileID: 272829896134742973, guid: 9306944abfa09174aa17a522b113e978, type: 2}
