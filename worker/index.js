@@ -25,6 +25,7 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);   // 게임 파일
     if (request.method === "OPTIONS") return json({}, 204);
+    if (url.pathname === "/api/health") return health(env);       // 설정 점검 (브라우저로 열어 보기)
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
 
     try {
@@ -94,6 +95,41 @@ async function verify(body, env) {
   return json({ ok: true, product: p.product, coins: product.coins });
 }
 
+// ===================== 설정 점검 =====================
+// 비밀 값은 내용을 보여 주지 않고 "있는지 / 형식이 맞는지"만 알려 줌
+async function health(env) {
+  const raw = env.FIREBASE_API_KEY || "";
+  const key = apiKey(env);
+  const out = {
+    FIREBASE_API_KEY: !raw ? "없음" : {
+      length: key.length, start: key.slice(0, 4), end: key.slice(-3),
+      removedChars: raw.length - key.length,                 // 따옴표·공백 등 자동으로 지운 글자 수
+      looksValid: /^AIza[0-9A-Za-z_-]{35}$/.test(key),
+    },
+    FIREBASE_DB_URL: !env.FIREBASE_DB_URL ? "없음" : env.FIREBASE_DB_URL.trim(),
+    PAY_SECRET: env.PAY_SECRET ? "있음" : "없음",
+    SERVICE_ACCOUNT: "없음",
+  };
+  if (env.SERVICE_ACCOUNT) {
+    try { out.SERVICE_ACCOUNT = "있음 : " + JSON.parse(env.SERVICE_ACCOUNT).client_email; }
+    catch { out.SERVICE_ACCOUNT = "있지만 JSON 형식이 아님 (파일 내용 전체를 붙여 넣었는지 확인)"; }
+  }
+  if (key) {   // 키가 Firebase 에서 실제로 통하는지
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${key}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: "test" }),
+    });
+    const d = await r.json().catch(() => ({}));
+    const msg = (d.error && d.error.message) || "";
+    out.apiKeyCheck = msg.includes("INVALID_ID_TOKEN") ? "통과 (키 정상)" : "실패 : " + msg;
+  }
+  return json(out);
+}
+
+// 따옴표, 공백, 줄바꿈, 눈에 안 보이는 문자 등 API 키에 쓸 수 없는 글자를 지움
+function apiKey(env) {
+  return String(env.FIREBASE_API_KEY || "").replace(/[^0-9A-Za-z_-]/g, "");
+}
+
 // ===================== 공통 =====================
 async function owns(uid, productId, env) {
   const all = await db(env, "GET", `purchases/${uid}`) || {};
@@ -104,8 +140,8 @@ async function owns(uid, productId, env) {
 // 실패하면 why 에 Firebase 가 알려 준 이유를 담음 (설정 문제를 찾기 쉽게)
 async function uidFromToken(idToken, env) {
   if (!idToken) return { why: "토큰 없음 (로그인 안 됨)" };
-  if (!env.FIREBASE_API_KEY) return { why: "서버에 FIREBASE_API_KEY 시크릿이 없음" };
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY.trim()}`, {
+  if (!apiKey(env)) return { why: "서버에 FIREBASE_API_KEY 시크릿이 없음" };
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey(env)}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }),
   });
   const d = await r.json().catch(() => ({}));
@@ -116,7 +152,7 @@ async function uidFromToken(idToken, env) {
 // Realtime Database REST (서비스 계정 권한 → 규칙과 상관없이 읽고 씀)
 async function db(env, method, path, data) {
   const token = await accessToken(env);
-  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, "")}/${path}.json?access_token=${token}`, {
+  const r = await fetch(`${env.FIREBASE_DB_URL.trim().replace(/\/$/, "")}/${path}.json?access_token=${token}`, {
     method, headers: { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (!r.ok) throw new Error(`DB ${method} ${path} ${r.status} ${await r.text()}`);
