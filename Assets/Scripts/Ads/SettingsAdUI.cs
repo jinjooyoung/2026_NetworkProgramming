@@ -15,6 +15,10 @@ public class SettingsAdUI : MonoBehaviour
     public Button removeAdsButton;
     public TMP_Text removeAdsLabel;
 
+    [Header("[신규] 코인 300개 (소모성, 선택)")]
+    public Button buyCoinsButton;
+    public TMP_Text buyCoinsLabel;
+
     [Header("구매 복원 (선택)")]
     public Button restoreButton;
 
@@ -44,6 +48,12 @@ public class SettingsAdUI : MonoBehaviour
         bool owned = hasManager && m.NoAds;
 
         if (removeAdsButton != null) removeAdsButton.interactable = hasManager && !owned;
+
+        // [신규] 코인 상품 : 몇 번이든 살 수 있음
+        PurchaseManager pm = PurchaseManager.Instance;
+        var coinPack = pm != null ? pm.GetProduct(PurchaseManager.COIN_PACK) : null;
+        if (buyCoinsButton != null) buyCoinsButton.interactable = pm != null && AuthManager.IsLoggedIn;
+        if (buyCoinsLabel != null) buyCoinsLabel.text = coinPack != null ? $"{coinPack.title} ({coinPack.price})" : "코인 구매 (로비에서 이용 가능)";
         if (restoreButton != null) restoreButton.interactable = hasManager && !owned;
         if (removeAdsLabel != null)
         {
@@ -62,6 +72,19 @@ public class SettingsAdUI : MonoBehaviour
         {
             Refresh();
             if (messageText != null) messageText.text = success ? "광고가 제거되었습니다." : "결제가 취소되었습니다.";
+        });
+    }
+
+    /// <summary>
+    /// [신규] [코인 300개] 버튼 OnClick
+    /// </summary>
+    public void OnClickBuyCoins()
+    {
+        if (PurchaseManager.Instance == null) return;
+        PurchaseManager.Instance.Buy(PurchaseManager.COIN_PACK, (ok, message) =>
+        {
+            Refresh();
+            if (messageText != null) messageText.text = ok ? "코인 300개가 지급되었습니다." : message;
         });
     }
 

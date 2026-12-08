@@ -9,6 +9,14 @@ public class SettingPopup : MonoBehaviour
     public Toggle muteToggle;
     public CanvasGroup canvasGroup;
 
+    // [수정] 새 씬은 설정창이 닫힌 채로 시작하므로 시간도 정상으로 되돌림
+    // (설정창을 연 상태(timeScale 0)에서 씬이 바뀌면 카운트다운이 멈추던 문제 방지)
+    // Awake 는 모든 Start 보다 먼저 실행되므로, 튜토리얼이 Start 에서 0 으로 멈추는 것은 그대로 동작
+    private void Awake()
+    {
+        Time.timeScale = 1f;
+    }
+
     private void Start()
     {
         if (popupPanel != null) popupPanel.SetActive(false);

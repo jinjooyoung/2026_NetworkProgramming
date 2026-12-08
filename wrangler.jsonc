@@ -1,5 +1,17 @@
 {
   "name": "jinjooyoung-networkprogramming",
   "compatibility_date": "2026-11-09",
-  "assets": { "directory": "./web" }
+  // [신규] /api/* 는 결제 서버 코드(worker/index.js)가, 나머지는 게임 파일(web/)이 응답
+  "main": "worker/index.js",
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // 공개돼도 되는 값 (웹 API 키는 원래 게임 안에도 들어 있음)
+  "vars": {
+    "FIREBASE_API_KEY": "AIza...여기에_웹_API_키",
+    "FIREBASE_DB_URL": "https://여기에-프로젝트-default-rtdb.asia-southeast1.firebasedatabase.app"
+  }
+  // 비밀 값 PAY_SECRET, SERVICE_ACCOUNT 는 여기에 쓰지 말고 Cloudflare 대시보드의 Secrets 에 등록
 }

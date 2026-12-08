@@ -44,7 +44,6 @@ public class DummyAds : MonoBehaviour
     bool showing, canClose, closed;
     string label = "";
     float prevScale = 1f;
-    EventSystem eventSystem;
 
     void Awake()
     {
@@ -130,10 +129,10 @@ public class DummyAds : MonoBehaviour
 
     void Pause(bool on)
     {
-        if (on) { prevScale = Time.timeScale; Time.timeScale = 0f; eventSystem = EventSystem.current; }
+        if (on) { prevScale = Time.timeScale; Time.timeScale = 0f; }
         else Time.timeScale = prevScale;
         AudioListener.pause = on;
-        if (eventSystem != null) eventSystem.enabled = !on;    // 광고 뒤의 게임 버튼이 눌리지 않게
+        if (on) InputBlocker.Block(); else InputBlocker.Release();   // [변경] 광고 뒤의 게임 버튼이 눌리지 않게 (투명 패널)
     }
 
     // ---------- 설정 비교용. Inspector 에서 DummyAds 컴포넌트 이름을 우클릭 → 100회 시뮬레이션

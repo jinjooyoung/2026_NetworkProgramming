@@ -14,9 +14,10 @@ using UnityEngine.Networking;
 ///
 /// 서버(보안 규칙)가 허용하는 변화
 ///   1) 처음 생성 : value 0, games 0
-///   2) 획득     : games +1, value 증가량 0 ~ 10000 (점수 최대 100000 / 10),
+///   2) 획득     : games +1, value 증가량 0 ~ 1000 (점수 최대 100000 / 100),
 ///                 그리고 마지막 획득 이후에 에너지가 쓰였을 때만 (= 한 판에 한 번만)
-///   3) 사용     : value 감소, games 그대로 (13강 더미 결제 / 상점용으로 미리 열어 둠)
+///   3) 사용     : value 감소, games 그대로 (상점용으로 미리 열어 둠)
+///   ※ 결제로 산 코인은 결제 서버(Cloudflare Worker)가 직접 더함 (규칙을 거치지 않는 서비스 계정 권한)
 ///
 /// MainLobby 씬의 AdSystem 오브젝트에 EnergyManager 와 함께 붙임. DB 주소는 ScoreSaver 의 값을 씀
 /// </summary>
@@ -24,9 +25,10 @@ public class CurrencyManager : MonoBehaviour
 {
     public static CurrencyManager Instance;
 
-    [Header("획득 규칙 (Firebase 규칙의 10000 과 맞춰야 함)")]
-    public int scoreDivisor = 10;          // 점수 / 10 = 획득 코인
-    public int maxRewardPerGame = 10000;
+    // [변경] 점수 / 10 → 점수 / 100 (코인 1개의 가치를 높임)
+    // 인스펙터 값이 코드 값을 덮어쓰지 않도록 상수로 둠. Firebase 규칙의 1000 과 맞춰야 함
+    public const int SCORE_DIVISOR = 100;
+    public const int MAX_REWARD_PER_GAME = 1000;   // 점수 최대 100000 / 100
 
     public int Coins { get; private set; }
     public int Games { get; private set; }
@@ -53,9 +55,9 @@ public class CurrencyManager : MonoBehaviour
     #region 공개 함수
 
     /// <summary>
-    /// 점수에 맞는 보상 계산 (점수 / 10, 최대 10000)
+    /// 점수에 맞는 보상 계산 (점수 / 100, 최대 1000)
     /// </summary>
-    public int CalcReward(int score) => Mathf.Clamp(score / Mathf.Max(1, scoreDivisor), 0, maxRewardPerGame);
+    public int CalcReward(int score) => Mathf.Clamp(score / SCORE_DIVISOR, 0, MAX_REWARD_PER_GAME);
 
     /// <summary>
     /// 서버에서 코인 읽기 (없으면 0으로 생성). 로비에서 로그인 후 호출
@@ -67,7 +69,7 @@ public class CurrencyManager : MonoBehaviour
     /// </summary>
     public void Earn(int amount, Action<bool> onDone = null)
     {
-        amount = Mathf.Clamp(amount, 0, maxRewardPerGame);
+        amount = Mathf.Clamp(amount, 0, MAX_REWARD_PER_GAME);
         pendingEarn += amount;
         OnCoinsChanged?.Invoke();
         Enqueue(WriteRoutine(amount, 1, ok =>

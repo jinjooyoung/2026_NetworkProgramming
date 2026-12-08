@@ -424,6 +424,7 @@ GameObject:
   - component: {fileID: 465850795}
   - component: {fileID: 465850796}
   - component: {fileID: 465850797}
+  - component: {fileID: 465850798}
   m_Layer: 0
   m_Name: AdSystem
   m_TagString: Untagged
@@ -486,9 +487,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdManager
   gamesPerAd: 3
-  removeAdsName: "\uAD11\uACE0 \uC81C\uAC70"
-  removeAdsPrice: "3,300\uC6D0"
-  purchaseDelay: 1
 --- !u!114 &465850796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -517,8 +515,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3995e64ff9250da459f515284eb27eb3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CurrencyManager
-  scoreDivisor: 10
-  maxRewardPerGame: 10000
+--- !u!114 &465850798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465850792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5584786c51063ff499eb825181eacea5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PurchaseManager
+  apiBaseUrl: https://jinjooyoung-networkprogramming.jjy26297449.workers.dev
+  products:
+  - id: coin_300
+    title: "\uCF54\uC778 300\uAC1C"
+    price: "1,300\uC6D0"
+  - id: no_ads
+    title: "\uAD11\uACE0 \uC81C\uAC70"
+    price: "3,300\uC6D0"
+  testMode: 0
 --- !u!1 &523394610
 GameObject:
   m_ObjectHideFlags: 0

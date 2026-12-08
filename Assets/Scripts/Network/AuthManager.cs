@@ -104,6 +104,7 @@ public class AuthManager : MonoBehaviour
         if (ScoreSaver.Instance != null) ScoreSaver.Instance.ClearMyBests();
         if (EnergyManager.Instance != null) EnergyManager.Instance.Clear(); // [신규] 이전 사용자의 에너지 비움
         if (CurrencyManager.Instance != null) CurrencyManager.Instance.Clear(); // [신규] 이전 사용자의 코인 비움
+        if (PurchaseManager.Instance != null) PurchaseManager.Instance.Clear(); // [신규] 이전 사용자의 보유 상품 비움
         SceneManager.LoadScene(SceneNames.MainLobby);
     }
 
