@@ -8,11 +8,11 @@
 // 게임(클라이언트)은 purchases 를 읽기만 할 수 있고 쓰지 못함 (Firebase 규칙).
 // 쓰기는 서비스 계정 권한을 가진 이 서버만 가능 → 클라이언트를 고쳐도 결제 없이 상품을 못 받음
 //
-// 필요한 설정 (Cloudflare 대시보드 > Worker > Settings > Variables and Secrets)
-//   FIREBASE_API_KEY  (변수) 웹 API 키 : 로그인 토큰이 진짜인지 확인할 때 사용
-//   FIREBASE_DB_URL   (변수) Realtime Database 주소 (끝에 / 없이)
-//   PAY_SECRET        (비밀) 영수증 서명 키. 아무 긴 문자열
-//   SERVICE_ACCOUNT   (비밀) Firebase 서비스 계정 키 JSON 전체
+// 필요한 설정 (Cloudflare 대시보드 > Worker > Settings > Variables and Secrets, 4개 모두 Type = Secret)
+//   FIREBASE_API_KEY  웹 API 키 : 로그인 토큰이 진짜인지 확인할 때 사용
+//   FIREBASE_DB_URL   Realtime Database 주소 (끝에 / 없이)
+//   PAY_SECRET        영수증 서명 키. 아무 긴 문자열 (게임 코드에는 절대 넣지 않음)
+//   SERVICE_ACCOUNT   Firebase 서비스 계정 키 JSON 파일 내용 전체
 
 // ---------- 상품 목록 : 가격과 지급량은 서버가 정함 (클라이언트가 보낸 값은 믿지 않음)
 const PRODUCTS = {
@@ -40,8 +40,8 @@ export default {
 
 // ===================== 1. 더미 결제 서버 =====================
 async function pay(body, env) {
-  const uid = await uidFromToken(body.idToken, env);
-  if (!uid) return json({ error: "로그인 토큰이 유효하지 않음" }, 401);
+  const { uid, why } = await uidFromToken(body.idToken, env);
+  if (!uid) return json({ error: "로그인 토큰이 유효하지 않음 (" + why + ")" }, 401);
 
   const product = PRODUCTS[body.product];
   if (!product) return json({ error: "없는 상품" }, 400);
@@ -65,8 +65,8 @@ async function pay(body, env) {
 
 // ===================== 2. 우리 서버 : 영수증 검증 + 지급 =====================
 async function verify(body, env) {
-  const uid = await uidFromToken(body.idToken, env);
-  if (!uid) return json({ error: "로그인 토큰이 유효하지 않음" }, 401);
+  const { uid, why } = await uidFromToken(body.idToken, env);
+  if (!uid) return json({ error: "로그인 토큰이 유효하지 않음 (" + why + ")" }, 401);
 
   // ① 서명 확인 : 결제 서버의 키로 서명한 영수증인가
   const [payloadB64, sig] = String(body.receipt || "").split(".");
@@ -101,14 +101,16 @@ async function owns(uid, productId, env) {
 }
 
 // 로그인 토큰 → uid (Firebase 가 직접 확인해 줌. 위조 토큰이면 실패)
+// 실패하면 why 에 Firebase 가 알려 준 이유를 담음 (설정 문제를 찾기 쉽게)
 async function uidFromToken(idToken, env) {
-  if (!idToken) return null;
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, {
+  if (!idToken) return { why: "토큰 없음 (로그인 안 됨)" };
+  if (!env.FIREBASE_API_KEY) return { why: "서버에 FIREBASE_API_KEY 시크릿이 없음" };
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY.trim()}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }),
   });
-  if (!r.ok) return null;
-  const d = await r.json();
-  return d.users && d.users[0] ? d.users[0].localId : null;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return { why: (d.error && d.error.message) || ("HTTP " + r.status) };
+  return d.users && d.users[0] ? { uid: d.users[0].localId } : { why: "사용자를 찾을 수 없음" };
 }
 
 // Realtime Database REST (서비스 계정 권한 → 규칙과 상관없이 읽고 씀)

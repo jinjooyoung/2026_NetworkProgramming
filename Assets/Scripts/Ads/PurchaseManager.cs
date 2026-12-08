@@ -255,7 +255,21 @@ public class PurchaseManager : MonoBehaviour
         public string receipt;
     }
 
+    // [수정] 서버가 401(토큰 만료 등)이면 토큰을 재발급해서 한 번 더 보냄
     private IEnumerator Post(string path, string body, Action<ApiResult> done)
+    {
+        ApiResult first = null;
+        long code = 0;
+        yield return PostOnce(path, body, (r, c) => { first = r; code = c; });
+        if (code != 401) { done(first); yield break; }
+
+        string oldToken = AuthManager.IdToken;
+        yield return AuthManager.RefreshIdToken();
+        if (AuthManager.IdToken == oldToken) { done(first); yield break; }   // 재발급 실패 → 처음 결과 그대로
+        yield return PostOnce(path, body.Replace(oldToken, AuthManager.IdToken), (r, c) => done(r));
+    }
+
+    private IEnumerator PostOnce(string path, string body, Action<ApiResult, long> done)
     {
         using (UnityWebRequest req = new UnityWebRequest(ApiBase + path, "POST"))
         {
@@ -273,7 +287,7 @@ public class PurchaseManager : MonoBehaviour
                 r.ok = true;                                    // /api/pay 응답에는 ok 필드가 없으므로 성공 코드로 판단
             else r.ok = false;
             if (!r.ok && string.IsNullOrEmpty(r.error)) r.error = req.error;
-            done(r);
+            done(r, req.responseCode);
         }
     }
 
