@@ -19,6 +19,10 @@ using UnityEngine.Networking;
 ///   3) 사용     : value 감소, games 그대로 (상점용으로 미리 열어 둠)
 ///   ※ 결제로 산 코인은 결제 서버(Cloudflare Worker)가 직접 더함 (규칙을 거치지 않는 서비스 계정 권한)
 ///
+/// [신규] 게임 해금 : unlocks/{uid} = { "g3": true, "g4": true }
+///   코인 차감과 해금 기록을 "한 번의 요청"(다중 경로 업데이트)으로 함께 저장 → 둘 다 되거나 둘 다 안 됨
+///   규칙이 "이번 요청에서 코인이 정확히 300 줄었는가"를 확인하므로 해금 기록만 따로 쓸 수 없음
+///
 /// MainLobby 씬의 AdSystem 오브젝트에 EnergyManager 와 함께 붙임. DB 주소는 ScoreSaver 의 값을 씀
 /// </summary>
 public class CurrencyManager : MonoBehaviour
@@ -39,7 +43,15 @@ public class CurrencyManager : MonoBehaviour
     /// </summary>
     public int DisplayCoins => Coins + pendingEarn;
 
-    public event Action OnCoinsChanged;
+    public event Action OnCoinsChanged;           // 코인 또는 해금 상태가 바뀌면
+
+    // ===== [신규] 게임 해금 =====
+    public const int UNLOCK_PRICE = 300;                   // Firebase 규칙의 300 과 같아야 함
+    public static readonly int[] LOCKED_GAMES = { 3, 4 };  // 규칙의 g3, g4 와 같아야 함
+    private readonly HashSet<int> unlocked = new HashSet<int>();
+
+    public static bool IsLockedGame(int gameIndex) => Array.IndexOf(LOCKED_GAMES, gameIndex) >= 0;
+    public bool IsUnlocked(int gameIndex) => !IsLockedGame(gameIndex) || unlocked.Contains(gameIndex);
 
     private int pendingEarn;
     private readonly Queue<IEnumerator> jobs = new Queue<IEnumerator>();
@@ -96,7 +108,18 @@ public class CurrencyManager : MonoBehaviour
     {
         jobs.Clear();
         IsLoaded = false; Coins = 0; Games = 0; pendingEarn = 0;
+        unlocked.Clear();
         OnCoinsChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// [신규] 게임 해금 : 코인 300 차감 + 해금 기록을 서버에 함께 저장. onDone(성공 여부, 안내 문구)
+    /// </summary>
+    public void Unlock(int gameIndex, Action<bool, string> onDone)
+    {
+        if (!IsLockedGame(gameIndex) || IsUnlocked(gameIndex)) { onDone?.Invoke(true, ""); return; }
+        if (!AuthManager.IsLoggedIn) { onDone?.Invoke(false, "로그인하면 해금할 수 있어요"); return; }
+        Enqueue(UnlockRoutine(gameIndex, onDone));
     }
 
     #endregion
@@ -137,12 +160,81 @@ public class CurrencyManager : MonoBehaviour
         {
             bool created = false;
             yield return Put(0, 0, s => created = s);
+            yield return LoadUnlocks();
             onDone?.Invoke(created);
             yield break;
         }
 
         Apply(data.value, data.games);
+        yield return LoadUnlocks();
         onDone?.Invoke(true);
+    }
+
+    // [신규] unlocks/{uid} 읽기 → { "g3": true, "g4": true } 또는 null
+    private IEnumerator LoadUnlocks()
+    {
+        UnityWebRequest r = null;
+        yield return SendWithAuth(t => UnityWebRequest.Get(DbUrl + "/unlocks/" + AuthManager.Uid + ".json?auth=" + t), x => r = x);
+        if (r != null && r.result == UnityWebRequest.Result.Success)
+        {
+            string text = r.downloadHandler.text;
+            unlocked.Clear();
+            foreach (int g in LOCKED_GAMES)
+                if (text.Contains("\"g" + g + "\":true")) unlocked.Add(g);
+            OnCoinsChanged?.Invoke();
+        }
+        else Debug.LogWarning($"[CurrencyManager] 해금 기록 읽기 실패 (규칙에 unlocks 가 있는지 확인) {r?.error}");
+        r?.Dispose();
+    }
+
+    // [신규] 다중 경로 업데이트 : 루트에 PATCH 한 번으로 coins 와 unlocks 를 함께 저장
+    private IEnumerator UnlockRoutine(int gameIndex, Action<bool, string> onDone)
+    {
+        if (!IsLoaded) yield return LoadRoutine(null);
+        if (!IsLoaded) { onDone?.Invoke(false, "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"); yield break; }
+        if (IsUnlocked(gameIndex)) { onDone?.Invoke(true, ""); yield break; }
+        if (Coins < UNLOCK_PRICE)
+        {
+            onDone?.Invoke(false, $"골드가 부족해요! (보유 {Coins:#,##0} / 필요 {UNLOCK_PRICE})");
+            yield break;
+        }
+
+        int value = Coins - UNLOCK_PRICE;
+        string unlockJson = "";
+        foreach (int g in LOCKED_GAMES)   // 이미 해금한 게임 + 이번 게임 (지금까지의 기록을 지우지 않게 전부 다시 씀)
+            if (g == gameIndex || unlocked.Contains(g))
+                unlockJson += (unlockJson == "" ? "" : ",") + "\"g" + g + "\":true";
+
+        string uid = AuthManager.Uid;
+        string body = "{\"coins/" + uid + "\":{\"value\":" + value + ",\"games\":" + Games + ",\"updatedAt\":{\".sv\":\"timestamp\"}},"
+                    + "\"unlocks/" + uid + "\":{" + unlockJson + "}}";
+
+        UnityWebRequest r = null;
+        yield return SendWithAuth(t =>
+        {
+            UnityWebRequest req = new UnityWebRequest(DbUrl + "/.json?auth=" + t, "PATCH");
+            req.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            return req;
+        }, x => r = x);
+
+        bool ok = r != null && r.result == UnityWebRequest.Result.Success;
+        if (ok)
+        {
+            unlocked.Add(gameIndex);
+            Apply(value, Games);   // OnCoinsChanged 로 버튼 / 코인 표시 갱신
+            Debug.Log($"[CurrencyManager] 게임 {gameIndex} 해금. 남은 코인 {value}");
+            onDone?.Invoke(true, "");
+        }
+        else
+        {
+            Debug.LogWarning($"[CurrencyManager] 해금 거절 {r?.error}\n{r?.downloadHandler.text}");
+            r?.Dispose(); r = null;
+            yield return LoadRoutine(null);                 // 서버 값으로 다시 맞춤
+            onDone?.Invoke(false, "해금하지 못했어요. 잠시 후 다시 시도해 주세요");
+        }
+        r?.Dispose();
     }
 
     private IEnumerator WriteRoutine(int delta, int deltaGames, Action<bool> onDone)

@@ -348,4 +348,107 @@ public static class MinigameSceneBuilder
         SaveOpenScene();
         return "ScoreSaver.gameCount = " + GAME_COUNT;
     }
+
+    // ===================== [신규] 게임 잠금 UI =====================
+    private const string BUTTON_PREFAB = "Assets/Prefabs/GameSelectButton.prefab";
+
+    /// <summary>
+    /// 1. GameSelectButton 프리팹에 LockOverlay(회색 덮개) + Text_Lock("300골드로 해금") 추가 (기본 꺼짐)
+    /// 2. GameSelectScene_New 에 안내 문구 Text_Notice 추가 후 GameSelectManager 에 연결
+    /// 잠금 여부는 실행 중에 서버 기록을 보고 켜고 끔 (게임 3, 4 만 잠김)
+    /// </summary>
+    [MenuItem("Tools/RE CORD/게임 잠금 UI 만들기")]
+    public static void BuildLockUI()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        List<string> log = new List<string>();
+
+        // ---------- 1. 버튼 프리팹 ----------
+        GameObject root = PrefabUtility.LoadPrefabContents(BUTTON_PREFAB);
+        GameSelectButton gsb = root.GetComponent<GameSelectButton>();
+        if (root.transform.Find("LockOverlay") != null)
+        {
+            log.Add("버튼 프리팹 : 이미 LockOverlay 가 있어 건너뜀");
+        }
+        else
+        {
+            Image buttonImage = root.GetComponent<Image>();
+            TMP_Text title = null;
+            foreach (TMP_Text t in root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Text_Title") title = t;
+
+            // 회색 덮개 : 버튼과 같은 모양(스프라이트)으로 버튼 전체를 덮음. 클릭은 막지 않음
+            GameObject overlay = new GameObject("LockOverlay", typeof(RectTransform), typeof(Image));
+            overlay.transform.SetParent(root.transform, false);
+            Stretch((RectTransform)overlay.transform);
+            Image img = overlay.GetComponent<Image>();
+            if (buttonImage != null)
+            {
+                img.sprite = buttonImage.sprite;
+                img.type = buttonImage.type;
+                img.pixelsPerUnitMultiplier = buttonImage.pixelsPerUnitMultiplier;
+            }
+            img.color = new Color(0.32f, 0.33f, 0.38f, 0.88f);
+            img.raycastTarget = false;
+
+            GameObject textGo = new GameObject("Text_Lock", typeof(RectTransform));
+            textGo.transform.SetParent(overlay.transform, false);
+            Stretch((RectTransform)textGo.transform);
+            TextMeshProUGUI lockText = textGo.AddComponent<TextMeshProUGUI>();
+            if (title != null) { lockText.font = title.font; lockText.fontSharedMaterial = title.fontSharedMaterial; }
+            lockText.text = CurrencyManager.UNLOCK_PRICE + "골드로\n해금";
+            lockText.fontSize = 26;
+            lockText.color = Color.white;
+            lockText.alignment = TextAlignmentOptions.Center;
+            lockText.raycastTarget = false;
+
+            overlay.SetActive(false);
+            gsb.lockOverlay = overlay;
+            gsb.lockText = lockText;
+            PrefabUtility.SaveAsPrefabAsset(root, BUTTON_PREFAB);
+            log.Add("버튼 프리팹 : LockOverlay 추가");
+        }
+        PrefabUtility.UnloadPrefabContents(root);
+
+        // ---------- 2. 게임 선택 씬의 안내 문구 ----------
+        EditorSceneManager.OpenScene(SELECT_SCENE, OpenSceneMode.Single);
+        GameSelectManager mgr = Object.FindFirstObjectByType<GameSelectManager>();
+        if (mgr != null && mgr.noticeText == null)
+        {
+            Canvas canvas = null;
+            foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.isRootCanvas && c.name == "Canvas") canvas = c;
+            TMP_Text sceneTitle = null;
+            foreach (TMP_Text t in Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None)) if (t.name == "Text_Title" && t.transform.parent == canvas?.transform) sceneTitle = t;
+
+            GameObject go = new GameObject("Text_Notice", typeof(RectTransform));
+            go.transform.SetParent(canvas != null ? canvas.transform : null, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 90f);
+            rt.sizeDelta = new Vector2(440f, 70f);
+            TextMeshProUGUI notice = go.AddComponent<TextMeshProUGUI>();
+            if (sceneTitle != null) { notice.font = sceneTitle.font; notice.fontSharedMaterial = sceneTitle.fontSharedMaterial; }
+            notice.fontSize = 24;
+            notice.color = new Color(0.1764706f, 0.19607845f, 0.3019608f, 0f);   // 남색, 처음엔 투명
+            notice.alignment = TextAlignmentOptions.Center;
+            notice.raycastTarget = false;
+            notice.text = "";
+
+            mgr.noticeText = notice;
+            EditorUtility.SetDirty(mgr);
+            SaveOpenScene();
+            log.Add("게임 선택 씬 : Text_Notice 추가 + 연결");
+        }
+        else log.Add("게임 선택 씬 : 안내 문구가 이미 연결돼 있어 건너뜀");
+
+        EditorUtility.DisplayDialog("게임 잠금 UI", string.Join("\n", log), "확인");
+    }
+
+    private static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
 }
