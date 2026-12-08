@@ -1,16 +1,10 @@
 fileFormatVersion: 2
-guid: c82b84da09787d542bae268ac8a97429
+guid: f0d7ffb9d3be6fd4db5879093eedcc83
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1986636914909277485
-    second: trashcan_0
-  - first:
-      213: -5251038005742033881
-    second: trashcan_1
-  - first:
-      213: -3366243073368962548
-    second: trashcan_2
+      213: -8667466294985060184
+    second: tree_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -57,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 256
+  spritePixelsToUnits: 128
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -78,7 +72,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 128
+    maxTextureSize: 256
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -119,57 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: trashcan_0
+      name: tree_0
       rect:
         serializedVersion: 2
-        x: 5
-        y: 336
-        width: 374
-        height: 49
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 3d29725604c0e64e0800000000000000
-      internalID: -1986636914909277485
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: trashcan_1
-      rect:
-        serializedVersion: 2
-        x: 17
-        y: 312
-        width: 350
-        height: 20
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 724aba541c09027b0800000000000000
-      internalID: -5251038005742033881
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: trashcan_2
-      rect:
-        serializedVersion: 2
-        x: 23
+        x: 21
         y: 0
-        width: 338
-        height: 308
+        width: 86
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -178,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c0a493882c3b841d0800000000000000
-      internalID: -3366243073368962548
+      spriteID: 8a09eb0b359f6b780800000000000000
+      internalID: -8667466294985060184
       vertices: []
       indices: 
       edges: []
@@ -198,9 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      trashcan_0: -1986636914909277485
-      trashcan_1: -5251038005742033881
-      trashcan_2: -3366243073368962548
+      tree_0: -8667466294985060184
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
