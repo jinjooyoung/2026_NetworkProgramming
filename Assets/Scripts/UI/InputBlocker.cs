@@ -36,18 +36,35 @@ public class InputBlocker : MonoBehaviour
     {
         if (instance == null) return;
         count = Mathf.Max(0, count - 1);
-        if (count == 0 && instance.hideRoutine == null)
-            instance.hideRoutine = instance.StartCoroutine(instance.HideAfterPointerUp());
+        if (count > 0) return;
+        if (instance.hideRoutine != null) instance.StopCoroutine(instance.hideRoutine);   // 항상 새로 시작
+        instance.hideRoutine = instance.StartCoroutine(instance.HideAfterPointerUp());
     }
 
-    // 창의 버튼을 누른 손가락(마우스)이 떨어질 때까지 + 2프레임 더 패널 유지
+    // [수정] 손가락(마우스)이 떨어질 때까지 기다리되, 최대 maxWait 초만 기다림
+    // OnGUI 버튼이 마우스 이벤트를 가져가 "떼는 순간"을 놓치는 경우 등에도 패널이 남지 않도록
+    private const float MIN_WAIT = 0.12f;   // 누른 클릭이 뒤로 새지 않을 만큼만 최소 유지
+    private const float MAX_WAIT = 0.5f;
+
     private IEnumerator HideAfterPointerUp()
     {
-        while (Input.GetMouseButton(0) || Input.touchCount > 0) yield return null;
-        yield return null;
-        yield return null;
+        float start = Time.realtimeSinceStartup;        // timeScale 0 이어도 흐르는 시간
+        while (true)
+        {
+            float t = Time.realtimeSinceStartup - start;
+            if (t >= MAX_WAIT) break;
+            if (t >= MIN_WAIT && !IsPointerDown()) break;
+            yield return null;
+        }
+        yield return null;                              // 떼는 프레임의 클릭이 처리될 때까지 한 프레임 더
         if (count == 0) panel.SetActive(false);
         hideRoutine = null;
+    }
+
+    private static bool IsPointerDown()
+    {
+        try { return Input.GetMouseButton(0); }
+        catch { return false; }                         // 입력 설정에 따라 예외가 나도 막히지 않게
     }
 
     private static InputBlocker Get()
