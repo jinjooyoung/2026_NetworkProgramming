@@ -68,6 +68,9 @@ public class MainLobbyManager : MonoBehaviour
         // 3. 로그인했다면 내 서버 기록도 받아 둠 (다른 기기 기록 동기화 + 명예의 전당 판정용)
         if (AuthManager.IsLoggedIn)
         {
+            // [신규] 14강 데이터 추적 초기화. 첫 로비 진입에서 session_start 자동 기록, 로비에 다시 와도 같은 세션을 이어 감
+            DummyAnalytics.Init(AuthManager.Uid, AuthManager.IdToken);
+
             saver.FetchMyBests();
             if (AdManager.Instance != null) AdManager.Instance.RestorePurchases(); // 광고 제거 구매 복원
             if (EnergyManager.Instance != null) EnergyManager.Instance.Load();

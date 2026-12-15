@@ -85,6 +85,7 @@ public class AdManager : MonoBehaviour
 
         gamesSinceAd = 0;
         CountAd("interstitial");
+        DummyAnalytics.Log("ad_show", "kind", "interstitial");             // [신규] 14강
         DummyAds.Instance.ShowInterstitial(() => onFinished?.Invoke());   // 닫히면 결과 패널
     }
 
@@ -109,6 +110,7 @@ public class AdManager : MonoBehaviour
         }
 
         bool handled = false;                       // 보상 콜백이 두 번 와도 한 번만 지급 (11강 2.9)
+        DummyAnalytics.Log("ad_show", "kind", "rewarded");                 // [신규] 14강
         DummyAds.Instance.ShowRewarded(earned =>
         {
             if (handled) return;
@@ -122,6 +124,7 @@ public class AdManager : MonoBehaviour
             }
 
             CountAd("rewarded");                    // adstats/{uid}/rewarded 기록
+            DummyAnalytics.Log("ad_reward", "reward", "energy_" + energy.rewardAmount);   // [신규] 14강 : 끝까지 봤을 때만
             energy.AddReward(ok => onDone?.Invoke(ok));
         });
     }

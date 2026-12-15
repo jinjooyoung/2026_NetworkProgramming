@@ -57,6 +57,7 @@ public class GameSelectManager : MonoBehaviour
 
             if (ok)
             {
+                DummyAnalytics.Log("coin_spend", "amount", CurrencyManager.UNLOCK_PRICE, "where", "unlock_game" + gameIndex);   // [신규] 14강
                 ShowNotice("게임이 해금되었어요! 눌러서 플레이하세요");
                 if (btn != null) DOTweenManager.PunchBounce(btn.transform, btn.transform.localScale, 0.8f, 1.2f, 0.35f);
                 if (SoundManager.Instance != null) SoundManager.Instance.PlaySFX(SFXType.ScoreUp);

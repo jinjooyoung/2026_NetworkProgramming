@@ -61,6 +61,7 @@ public class PurchaseManager : MonoBehaviour
     private Screen_ screen = Screen_.None;
     private ProductInfo current;
     private string resultText = "";
+    private string resultState = "";        // [신규] Success / Cancelled / Failed / VerifyFailed / AlreadyOwned
     private bool resultOk;
     private Action<bool, string> callback;
     private float prevScale = 1f;
@@ -121,7 +122,7 @@ public class PurchaseManager : MonoBehaviour
         ApiResult pay = null;
         string testFlag = testMode == TestMode.CardDeclined ? ",\"test\":\"fail\"" : "";
         yield return Post("/api/pay", "{\"idToken\":\"" + AuthManager.IdToken + "\",\"product\":\"" + current.id + "\"" + testFlag + "}", r => pay = r);
-        if (!pay.ok) { Finish(false, pay.alreadyOwned ? "이미 보유한 상품이에요" : "결제 실패 : " + pay.error); if (pay.alreadyOwned) yield return InitRoutine(null); yield break; }
+        if (!pay.ok) { Finish(false, pay.alreadyOwned ? "이미 보유한 상품이에요" : "결제 실패 : " + pay.error, pay.alreadyOwned ? "AlreadyOwned" : "Failed"); if (pay.alreadyOwned) yield return InitRoutine(null); yield break; }
 
         string receipt = pay.receipt;
         if (testMode == TestMode.ForgedReceipt) receipt = ForgeReceipt(receipt);   // 시연 : 영수증 조작
@@ -129,7 +130,7 @@ public class PurchaseManager : MonoBehaviour
         // ② 우리 서버에 영수증 검증 + 지급 요청
         ApiResult verify = null;
         yield return VerifyRoutine(receipt, r => verify = r);
-        if (!verify.ok) { Finish(false, "검증 실패 : " + verify.error); yield break; }
+        if (!verify.ok) { Finish(false, "검증 실패 : " + verify.error, "VerifyFailed"); yield break; }
 
         Finish(true, "결제 완료");
     }
@@ -151,8 +152,9 @@ public class PurchaseManager : MonoBehaviour
         OnChanged?.Invoke();
     }
 
-    private void Finish(bool ok, string message)
+    private void Finish(bool ok, string message, string state = null)
     {
+        resultState = state ?? (ok ? "Success" : "Failed");   // [신규] 14강 purchase 이벤트의 state
         resultOk = ok;
         resultText = message;
         screen = Screen_.Result;
@@ -161,6 +163,9 @@ public class PurchaseManager : MonoBehaviour
 
     private void Close()
     {
+        // [신규] 14강 : 성공뿐 아니라 취소·실패도 기록해야 결제 창에서 몇 명이 돌아서는지 알 수 있음
+        if (current != null) DummyAnalytics.Log("purchase", "product", current.id, "state", resultState);
+
         screen = Screen_.None;
         Pause(false);
         Action<bool, string> cb = callback;
@@ -358,7 +363,7 @@ public class PurchaseManager : MonoBehaviour
         if (screen == Screen_.Confirm)
         {
             GUI.Label(line, current.price, big);
-            if (GUI.Button(left, "취소", button)) { resultOk = false; resultText = "결제를 취소했어요"; Close(); }
+            if (GUI.Button(left, "취소", button)) { resultOk = false; resultText = "결제를 취소했어요"; resultState = "Cancelled"; Close(); }
             if (GUI.Button(right, "결제하기", button)) StartCoroutine(BuyRoutine());
         }
         else if (screen == Screen_.Processing)

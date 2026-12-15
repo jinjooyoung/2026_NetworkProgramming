@@ -114,6 +114,7 @@ public class GameStateManager : MonoBehaviour
         if (countdownPanel != null) countdownPanel.SetActive(false);
         isGameStarted = true;
         PlaySFX(SFXType.Whistle); // 시작 호루라기
+        DummyAnalytics.Log("game_start", "game", gameIndex);   // [신규] 14강 : 어떤 미니게임을 시작했는가
 
         // [신규] 에너지 소모 (게임 시작 시점 옵션)
         if (EnergyManager.Instance != null && EnergyManager.Instance.consumeAtGameStart)
@@ -180,9 +181,10 @@ public class GameStateManager : MonoBehaviour
 
     public void TriggerGameOver()
     {
-        if (isGameOver) return;
+        if (isGameOver) return;   // 이 표시 덕분에 game_over 도 한 판에 한 번만 기록됨 (14강 2.4)
         isGameOver = true;
         isGameStarted = false;
+        DummyAnalytics.Log("game_over", "game", gameIndex, "score", currentScore);   // [신규] 14강
         StartCoroutine(GameOverSequence());
     }
 

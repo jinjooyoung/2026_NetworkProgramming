@@ -57,6 +57,7 @@ public class EnergyPopupUI : MonoBehaviour
     public void Show()
     {
         if (popupRoot == null) return;
+        DummyAnalytics.Log("energy_empty");   // [신규] 14강 : 에너지가 바닥나 막힌 순간 (보상형 광고·결제로 이어지는가)
         popupRoot.SetActive(true);
         isWatching = false;
         isMessageLocked = false;
