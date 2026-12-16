@@ -4712,7 +4712,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: v0.6.0
+  m_text: v0.6.1
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9306944abfa09174aa17a522b113e978, type: 2}
   m_sharedMaterial: {fileID: 272829896134742973, guid: 9306944abfa09174aa17a522b113e978, type: 2}
@@ -7017,6 +7017,7 @@ MonoBehaviour:
   hitFlashAlpha: 0.35
   cameraShakeDuration: 0.25
   cameraShakeStrength: 0.15
+  coinRewardText: {fileID: 0}
 --- !u!4 &1982706201
 Transform:
   m_ObjectHideFlags: 0
