@@ -341,7 +341,9 @@ public class PurchaseManager : MonoBehaviour
     {
         if (screen == Screen_.None || current == null) return;
         GUI.depth = -2000;
-        if (guiFont != null) GUI.skin.font = guiFont;   // [신규] 한글 글꼴
+        // [수정] 한글 글꼴: 비어 있으면 DummyAds 의 글꼴을 대신 사용
+        Font font = guiFont != null ? guiFont : (DummyAds.Instance != null ? DummyAds.Instance.guiFont : null);
+        if (font != null) GUI.skin.font = font;
         int unit = Mathf.Max(Screen.height / 22, 14);
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
@@ -355,6 +357,7 @@ public class PurchaseManager : MonoBehaviour
         GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = unit, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         big.normal.textColor = new Color(0.1f, 0.16f, 0.24f);
         GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(unit * 0.8f) };
+        if (font != null) { small.font = font; big.font = font; button.font = font; }   // [수정] 스타일에도 직접 지정
 
         GUI.Label(new Rect(card.x, card.y + unit * 0.6f, w, unit * 1.2f),
             "테스트 결제 (실제 결제 아님)" + (testMode != TestMode.Normal ? " · " + testMode : ""), small);

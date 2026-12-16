@@ -528,7 +528,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5584786c51063ff499eb825181eacea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PurchaseManager
-  guiFont: {fileID: 0}
+  guiFont: {fileID: 12800000, guid: 1c57615f688a13f448a6697d583270dc, type: 3}
   apiBaseUrl: https://jinjooyoung-networkprogramming.jjy26297449.workers.dev
   products:
   - id: coin_300

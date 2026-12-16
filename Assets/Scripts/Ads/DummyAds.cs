@@ -163,9 +163,11 @@ public class DummyAds : MonoBehaviour
         GUI.color = Color.white;
         int unit = Mathf.Max(Screen.height / 18, 16);
         GUIStyle text = new GUIStyle(GUI.skin.label) { fontSize = unit, alignment = TextAnchor.MiddleCenter };
+        if (guiFont != null) text.font = guiFont;   // [수정] 스타일에도 직접 지정
         GUI.Label(new Rect(0, 0, Screen.width, Screen.height), label, text);
         if (!canClose) return;
         GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = unit };
+        if (guiFont != null) button.font = guiFont;
         if (GUI.Button(new Rect(Screen.width - unit * 2.4f, unit * 0.4f, unit * 2f, unit * 2f), "X", button)) closed = true;
     }
 }
