@@ -24,6 +24,8 @@ public class DummyNetwork
 public class DummyAds : MonoBehaviour
 {
     public static DummyAds Instance;
+    [Tooltip("광고 화면(OnGUI) 글꼴. 웹 빌드에는 기본 글꼴에 한글이 없음")]
+    public Font guiFont;   // [신규] 한글 깨짐 수정
     public DummyNetwork[] networks = {             // 위에서부터 워터폴 순서 (비딩에서는 순서 무관)
         new DummyNetwork { name = "Network A", eCPM = 10f, fillRate = 0.5f },
         new DummyNetwork { name = "Network B", eCPM = 9f, fillRate = 0.6f },
@@ -155,6 +157,7 @@ public class DummyAds : MonoBehaviour
     {
         if (!showing) return;
         GUI.depth = -1000;
+        if (guiFont != null) GUI.skin.font = guiFont;   // [신규] 한글 글꼴
         GUI.color = new Color(0.07f, 0.1f, 0.15f, 1f);
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = Color.white;

@@ -23,6 +23,9 @@ public class PurchaseManager : MonoBehaviour
 {
     public static PurchaseManager Instance;
 
+    [Tooltip("결제 창(OnGUI) 글꼴. 웹 빌드에는 기본 글꼴에 한글이 없어서 한글 글꼴을 꼭 넣어야 함")]
+    [SerializeField] private Font guiFont;   // [신규] 한글 깨짐 수정
+
     public const string COIN_PACK = "coin_300";
     public const string NO_ADS = "no_ads";
 
@@ -338,6 +341,7 @@ public class PurchaseManager : MonoBehaviour
     {
         if (screen == Screen_.None || current == null) return;
         GUI.depth = -2000;
+        if (guiFont != null) GUI.skin.font = guiFont;   // [신규] 한글 글꼴
         int unit = Mathf.Max(Screen.height / 22, 14);
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
